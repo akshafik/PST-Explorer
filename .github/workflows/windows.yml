@@ -19,14 +19,14 @@ jobs:
       - name: Compile
         run: mvn -B clean verify
       - name: Smoke test
-        run: java -jar target/pst-explorer-0.1.0.jar --smoke-test
+        run: java -jar target/pst-explorer-0.2.0.jar --smoke-test
       - name: Package portable app
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package-input
-          Copy-Item target/pst-explorer-0.1.0.jar package-input/
+          Copy-Item target/pst-explorer-0.2.0.jar package-input/
           Copy-Item LICENSE package-input/
-          jpackage --type app-image --name PSTExplorer --app-version 0.1.0 --input package-input --main-jar pst-explorer-0.1.0.jar --main-class Explorer --dest dist
+          jpackage --type app-image --name PSTExplorer --app-version 0.2.0 --input package-input --main-jar pst-explorer-0.2.0.jar --main-class Explorer --dest dist
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path dist/PSTExplorer -DestinationPath PSTExplorer-Windows-x64-Portable.zip
       - uses: actions/upload-artifact@v4
