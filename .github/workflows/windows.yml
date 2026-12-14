@@ -1,0 +1,50 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compile
+        run: mvn -B clean verify
+      - name: Smoke test
+        run: java -jar target/pst-explorer-0.1.0.jar --smoke-test
+      - name: Package portable app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package-input
+          Copy-Item target/pst-explorer-0.1.0.jar package-input/
+          Copy-Item LICENSE package-input/
+          jpackage --type app-image --name PSTExplorer --app-version 0.1.0 --input package-input --main-jar pst-explorer-0.1.0.jar --main-class Explorer --dest dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path dist/PSTExplorer -DestinationPath PSTExplorer-Windows-x64-Portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PSTExplorer-Windows-x64
+          path: PSTExplorer-Windows-x64-Portable.zip
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PSTExplorer-Windows-x64
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" PSTExplorer-Windows-x64-Portable.zip --prerelease --generate-notes
