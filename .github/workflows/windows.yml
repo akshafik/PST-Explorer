@@ -34,7 +34,7 @@ jobs:
           name: PSTExplorer-Windows-x64
           path: PSTExplorer-Windows-x64-Portable.zip
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -47,4 +47,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" PSTExplorer-Windows-x64-Portable.zip --prerelease --generate-notes
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$tag" = main ]; then tag="preview-${GITHUB_RUN_NUMBER}"; fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" PSTExplorer-Windows-x64-Portable.zip --clobber
+          else
+            gh release create "$tag" PSTExplorer-Windows-x64-Portable.zip --target "$GITHUB_SHA" --title "PST Explorer $tag" --prerelease --generate-notes
+          fi
